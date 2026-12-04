@@ -10,7 +10,7 @@ const int POWER_BTN_PIN = 4;    // Bottom tactile button: On/Off pause toggle
 
 const int BUZZER_PIN = 8;       // Passive buzzer for audio clicks
 const int GREEN_LED_PIN = 9;    // Green LED (Beat 1 accent / PERFECT hit / Signature +)
-const int YELLOW_LED_PIN = 10;  // Yellow LED (Regular beat / GOOD hit / Signature -)
+const int YELLOW_LED_PIN = 10;  // Yellow LED (Regular beat / ALMOST hit / Signature -)
 const int RED_LED_PIN = 11;     // Red LED (MISS / Reset / Blind mode indicator)
 
 // 2. System State Variables
@@ -227,12 +227,12 @@ void checkBeatTap(unsigned long now, int bpm) {
 
     // Scale tolerance windows proportionally to beatInterval (25% Green, 43% Yellow)
     long perfectWindow = constrain((long)(beatInterval * 25 / 100), 80, 140);
-    long goodWindow = constrain((long)(beatInterval * 43 / 100), 130, 235);
+    long almostWindow = constrain((long)(beatInterval * 43 / 100), 130, 235);
 
     // Add a 15 ms grace buffer in Blind Mode (Mode 2) where audio is muted
     if (currentMode == 2) {
       perfectWindow += 15;
-      goodWindow += 15;
+      almostWindow += 15;
     }
 
     turnOffAllLeds();
@@ -242,9 +242,8 @@ void checkBeatTap(unsigned long now, int bpm) {
       rating = "PERFECT";
       hitStreak++;
       digitalWrite(GREEN_LED_PIN, HIGH);  // Green LED: On beat
-    } else if (absDiff <= goodWindow) {
-      rating = "GOOD";
-      hitStreak++;
+    } else if (absDiff <= almostWindow) {
+      rating = "ALMOST";
       digitalWrite(YELLOW_LED_PIN, HIGH); // Yellow LED: Close / almost on beat
     } else {
       rating = "MISS";
