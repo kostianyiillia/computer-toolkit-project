@@ -18,6 +18,7 @@ bool isProgramOn = true;        // true = system active, false = paused
 int currentMode = 0;            // 0 = Metronome, 1 = Sound Game, 2 = Blind Game
 int beatsPerBar = 4;            // Time signature numerator (3, 4, or 5 beats)
 int hitStreak = 0;              // Consecutive accurate hits counter
+int rawPotValue = 0;     // Raw signal from potentiometer (0 - 1023)
 
 // 3. Metronome Timing Variables
 unsigned long lastBeatTime = 0;
@@ -64,8 +65,75 @@ void turnOffAllLeds() {
 
 // Reads the analog potentiometer (0-1023) and maps it to 0-200 BPM
 int getCurrentBpm() {
-  int rawValue = analogRead(POT_PIN);
-  return map(rawValue, 0, 1023, 0, 200);
+  rawPotValue = analogRead(POT_PIN); // Save raw value (0-1023)
+  return map(rawPotValue, 0, 1023, 0, 200); // Convert to 0-200 BPM
+}
+
+// Enables two-way communication for Pause, Mode, Time Signature, and Reset.
+void readDashboardCommands(unsigned long now) {
+  if (Serial.available() == 0) return; // Keep metronome timing uninterrupted if no command arrived
+
+  String cmd = Serial.readStringUntil('\n');
+  cmd.trim();
+
+  // 1. Pause or Resume (PAUSE=1 -> Pause, PAUSE=0 -> Resume)
+  if (cmd == "PAUSE=1") {
+    isProgramOn = false;
+    turnOffAllLeds();
+    noTone(BUZZER_PIN);
+    Serial.println("EVENT,type=POWER_OFF");
+  } 
+  else if (cmd == "PAUSE=0") {
+    isProgramOn = true;
+    lastBeatTime = now;
+    beatCounter = 0;
+    blindCountInBeats = 0;
+    Serial.println("EVENT,type=POWER_ON");
+  }
+  // 2. Switch Mode (MODE=0 Metronome, MODE=1 Sound Game, MODE=2 Blind Game)
+  else if (cmd.startsWith("MODE=")) {
+    isProgramOn = true;
+    currentMode = constrain(cmd.substring(5).toInt(), 0, 2);
+    lastBeatTime = now;
+    beatCounter = 0;
+    blindCountInBeats = 0;
+    hitStreak = 0;
+    turnOffAllLeds();
+
+    if (currentMode == 0) {
+      digitalWrite(GREEN_LED_PIN, HIGH);
+      Serial.println("EVENT,type=MODE_METRONOME");
+    } else if (currentMode == 1) {
+      digitalWrite(YELLOW_LED_PIN, HIGH);
+      Serial.println("EVENT,type=MODE_GAME_SOUND");
+    } else {
+      digitalWrite(RED_LED_PIN, HIGH);
+      Serial.println("EVENT,type=MODE_GAME_BLIND");
+    }
+    ledOffTime = now + 220;
+  }
+  // 3. Change Time Signature (SIG=3, SIG=4, or SIG=5)
+  else if (cmd.startsWith("SIG=")) {
+    int newSig = cmd.substring(4).toInt();
+    if (newSig >= 3 && newSig <= 5) {
+      beatsPerBar = newSig;
+      if (beatCounter >= beatsPerBar) beatCounter = 0;
+      blindCountInBeats = 0;
+      Serial.print("EVENT,type=TIME_SIG,dir=WEB,beats=");
+      Serial.println(beatsPerBar);
+    }
+  }
+  // 4. Reset streak and 4-bar count-in (RESET)
+  else if (cmd == "RESET") {
+    hitStreak = 0;
+    beatCounter = 0;
+    blindCountInBeats = 0;
+    lastBeatTime = now;
+    turnOffAllLeds();
+    digitalWrite(RED_LED_PIN, HIGH);
+    ledOffTime = now + 150;
+    Serial.println("EVENT,type=RESET_4_BARS");
+  }
 }
 
 // Handles both tactile buttons (On/Off Pause and 3-Mode Switching)
@@ -307,6 +375,7 @@ void playMetronomeBeat(unsigned long now, int beatNum) {
 void loop() {
   unsigned long now = millis();
 
+  readDashboardCommands(now); // Check for commands from the web dashboard
   checkButtons(now);
   if (!isProgramOn) return;
 
@@ -339,8 +408,10 @@ void loop() {
 
     playMetronomeBeat(now, beatCounter);
 
-    // Stream live beat telemetry to Serial Monitor / Node-RED
-    Serial.print("BEAT,bpm=");
+    // Stream live beat telemetry to Serial Monitor / Node-RED (with raw 0-1023 value)
+    Serial.print("BEAT,raw=");
+    Serial.print(rawPotValue);
+    Serial.print(",bpm=");
     Serial.print(bpm);
     Serial.print(",beat=");
     Serial.print(beatCounter);

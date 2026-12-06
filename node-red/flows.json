@@ -8,148 +8,13 @@
         "env": []
     },
     {
-        "id": "2b8acb379579e542",
-        "type": "serial-port",
-        "name": "COM3",
-        "serialport": "COM3",
-        "serialbaud": "9600",
-        "databits": 8,
-        "parity": "none",
-        "stopbits": 1,
-        "waitfor": "",
-        "dtr": "none",
-        "rts": "none",
-        "cts": "none",
-        "dsr": "none",
-        "newline": "\\n",
-        "bin": "false",
-        "out": "char",
-        "addchar": "",
-        "responsetimeout": 10000
-    },
-    {
-        "id": "599a42f10c594b86",
-        "type": "ui_tab",
-        "name": "Groove & Rhythm Trainer",
-        "icon": "dashboard",
-        "disabled": false,
-        "hidden": false
-    },
-    {
-        "id": "115b7b90a2d607e2",
-        "type": "ui_base",
-        "theme": {
-            "name": "theme-light",
-            "lightTheme": {
-                "default": "#0094CE",
-                "baseColor": "#0094CE",
-                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
-                "edited": false
-            },
-            "darkTheme": {
-                "default": "#097479",
-                "baseColor": "#097479",
-                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
-                "edited": false
-            },
-            "customTheme": {
-                "name": "Untitled Theme 1",
-                "default": "#4B7930",
-                "baseColor": "#4B7930",
-                "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
-            },
-            "themeState": {
-                "base-color": {
-                    "default": "#0094CE",
-                    "value": "#0094CE",
-                    "edited": false
-                },
-                "page-titlebar-backgroundColor": {
-                    "value": "#0094CE",
-                    "edited": false
-                },
-                "page-backgroundColor": {
-                    "value": "#fafafa",
-                    "edited": false
-                },
-                "page-sidebar-backgroundColor": {
-                    "value": "#ffffff",
-                    "edited": false
-                },
-                "group-textColor": {
-                    "value": "#1bbfff",
-                    "edited": false
-                },
-                "group-borderColor": {
-                    "value": "#ffffff",
-                    "edited": false
-                },
-                "group-backgroundColor": {
-                    "value": "#ffffff",
-                    "edited": false
-                },
-                "widget-textColor": {
-                    "value": "#111111",
-                    "edited": false
-                },
-                "widget-backgroundColor": {
-                    "value": "#0094ce",
-                    "edited": false
-                },
-                "widget-borderColor": {
-                    "value": "#ffffff",
-                    "edited": false
-                },
-                "base-font": {
-                    "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
-                }
-            },
-            "angularTheme": {
-                "primary": "indigo",
-                "accents": "blue",
-                "warn": "red",
-                "background": "grey",
-                "palette": "light"
-            }
-        },
-        "site": {
-            "name": "Node-RED Dashboard",
-            "hideToolbar": "false",
-            "allowSwipe": "false",
-            "lockMenu": "false",
-            "allowTempTheme": "true",
-            "dateFormat": "DD/MM/YYYY",
-            "sizes": {
-                "sx": 48,
-                "sy": 48,
-                "gx": 6,
-                "gy": 6,
-                "cx": 6,
-                "cy": 6,
-                "px": 0,
-                "py": 0
-            }
-        }
-    },
-    {
-        "id": "37e5c5cec8f41a72",
-        "type": "ui_group",
-        "name": "Metronome & Controls",
-        "tab": "599a42f10c594b86",
-        "order": 1,
-        "disp": true,
-        "width": 6,
-        "collapse": false,
-        "className": ""
-    },
-    {
         "id": "dfbc4741b08a459c",
         "type": "serial in",
         "z": "daef73e222562eec",
         "name": "",
         "serial": "2b8acb379579e542",
-        "x": 90,
-        "y": 160,
+        "x": 50,
+        "y": 180,
         "wires": [
             [
                 "8463459407a7fea1",
@@ -178,18 +43,19 @@
         "type": "function",
         "z": "daef73e222562eec",
         "name": "function 1",
-        "func": "// Clean up the incoming text and split it by commas\nconst parts = msg.payload.trim().split(',');\nconst type = parts[0];\n\n// Put all \"key=value\" pairs into a data object\nconst data = {};\nfor (let i = 1; i < parts.length; i++) {\n    const pair = parts[i].split('=');\n    data[pair[0]] = pair[1];\n}\n\n// 5 outputs for the dashboard widgets\nlet outBpm = null;    // Output 1: Speed (BPM Gauge)\nlet outBeat = null;   // Output 2: Current Beat (e.g. 1 / 4)\nlet outMode = null;   // Output 3: Active Mode or PAUSED\nlet outHit = null;    // Output 4: Hit rating + live Streak\nlet outChart = null;  // Output 5: Streak graph\n\n// 1. Metronome beat updates\nif (type === 'BEAT') {\n    outBpm = { payload: Number(data.bpm) };\n    outBeat = { payload: data.beat + \" / \" + data.sig };\n    if (data.mode === '0') {\n        outMode = { payload: \"Metronome\" };\n        outHit = { payload: \"—\" };\n    }\n    if (data.mode === '1') outMode = { payload: \"Sound Game\" };\n    if (data.mode === '2') outMode = { payload: \"Blind Game\" };\n}\n\n// 2. Player tap results (only active in Game modes 1 and 2)\nif (type === 'HIT' && data.mode !== '0') {\n    outBpm = { payload: Number(data.bpm) };\n\n    if (data.rating === 'PERFECT') {\n        outHit = { payload: \"PERFECT | Streak: \" + data.streak };\n    }\n    if (data.rating === 'ALMOST') {\n        outHit = { payload: \"ALMOST | Streak: \" + data.streak };\n    }\n    if (data.rating === 'MISS') {\n        outHit = { payload: \"MISS | Streak: \" + data.streak };\n    }\n\n    outChart = { payload: Number(data.streak) };\n}\n\n// 3. Button presses and joystick tilts\nif (type === 'EVENT') {\n    if (data.type === 'POWER_OFF') {\n        outMode = { payload: \"PAUSED\" };\n        outHit = { payload: \"—\" };\n    }\n    if (data.type === 'POWER_ON') outMode = { payload: \"ACTIVE\" };\n    if (data.type === 'MODE_METRONOME') {\n        outMode = { payload: \"Metronome\" };\n        outHit = { payload: \"—\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'MODE_GAME_SOUND') {\n        outMode = { payload: \"Sound Game\" };\n        outHit = { payload: \"Ready | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'MODE_GAME_BLIND') {\n        outMode = { payload: \"Blind Game\" };\n        outHit = { payload: \"Ready | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'TIME_SIG') outBeat = { payload: \"1 / \" + data.beats };\n    if (data.type === 'RESET_4_BARS') {\n        outHit = { payload: \"Reset | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n}\n\nreturn [outBpm, outBeat, outMode, outHit, outChart];",
-        "outputs": 5,
+        "func": "// 0. Load session statistics from Node-RED memory\nlet bestStreak = context.get(\"bestStreak\") || 0;\nlet bestStreakTime = context.get(\"bestStreakTime\") || \"—\";\nlet recentHits = context.get(\"recentHits\") || []; // Last 10 hits (100, 50, or 0)\nlet counts = context.get(\"counts\") || { PERFECT: 0, ALMOST: 0, MISS: 0 };\n\nfunction buildStatsText() {\n    let avgAccuracy = recentHits.length > 0\n        ? Math.round(recentHits.reduce((a, b) => a + b, 0) / recentHits.length)\n        : 0;\n    return `Best Streak: ${bestStreak} (at ${bestStreakTime}) | ` +\n           `Avg Accuracy (Last 10): ${avgAccuracy}% | ` +\n           `Perfect: ${counts.PERFECT} | Almost: ${counts.ALMOST} | Miss: ${counts.MISS}`;\n}\n\nif (msg.topic === \"reset_stats\") {\n    bestStreak = 0; bestStreakTime = \"—\"; recentHits = [];\n    counts = { PERFECT: 0, ALMOST: 0, MISS: 0 };\n    context.set(\"bestStreak\", 0); context.set(\"bestStreakTime\", \"—\");\n    context.set(\"recentHits\", []);\n    context.set(\"counts\", counts);\n    return [null, null, null, { payload: \"Reset | Streak: 0\" }, { payload: [] }, null, { payload: buildStatsText() }, null];\n}\n\n// Validation: ignore empty or corrupted Serial packets\nif (typeof msg.payload !== \"string\") return null;\nconst cleanLine = msg.payload.trim();\nconst validPrefixes = [\"BEAT,\", \"HIT,\", \"EVENT,\", \"SYSTEM_READY\"];\nif (!validPrefixes.some(p => cleanLine.startsWith(p))) return null;\n\n// Clean up the incoming text and split it by commas\nconst parts = cleanLine.split(',');\nconst type = parts[0];\n\n// Put all \"key=value\" pairs into a data object\nconst data = {};\nfor (let i = 1; i < parts.length; i++) {\n    const pair = parts[i].split('=');\n    data[pair[0]] = pair[1];\n}\n\n// 5 outputs for the dashboard widgets\nlet outBpm = null;    // Output 1: Speed (BPM Gauge)\nlet outBeat = null;   // Output 2: Current Beat (e.g. 1 / 4)\nlet outMode = null;   // Output 3: Active Mode or PAUSED\nlet outHit = null;    // Output 4: Hit rating + live Streak\nlet outChart = null;  // Output 5: Streak graph\nlet outRaw = null;    // Output 6: Raw ADC (0-1023) + formula\nlet outStats = null;  // Output 7: Session statistics\nlet outAlert = null;  // Output 8: Threshold alert notification\n\n// 1. Metronome beat updates\nif (type === 'BEAT') {\n    outBpm = { payload: Number(data.bpm) };\n    outBeat = { payload: data.beat + \" / \" + data.sig };\n    if (data.mode === '0') {\n        outMode = { payload: \"Metronome\" };\n        outHit = { payload: \"—\" };\n    }\n    if (data.mode === '1') outMode = { payload: \"Sound Game\" };\n    if (data.mode === '2') outMode = { payload: \"Blind Game\" };\n    let rawVal = Number(data.raw);\n    let bpmVal = Number(data.bpm);\n    if (!isNaN(rawVal) && !isNaN(bpmVal)) {\n        outRaw = { payload: `${rawVal} / 1023 → ${bpmVal} BPM (raw × 200 ÷ 1023)` };\n    }\n    outStats = { payload: buildStatsText() };\n}\n\n// 2. Player tap results (only active in Game modes 1 and 2)\nif (type === 'HIT' && data.mode !== '0') {\n    outBpm = { payload: Number(data.bpm) };\n\n    if (data.rating === 'PERFECT') {\n        outHit = { payload: \"PERFECT | Streak: \" + data.streak };\n    }\n    if (data.rating === 'ALMOST') {\n        outHit = { payload: \"ALMOST | Streak: \" + data.streak };\n    }\n    if (data.rating === 'MISS') {\n        outHit = { payload: \"MISS | Streak: \" + data.streak };\n    }\n\n    outChart = { payload: Number(data.streak) };\n    if (counts[data.rating] !== undefined) {\n        counts[data.rating]++;\n        context.set(\"counts\", counts);\n\n        let score = (data.rating === 'PERFECT') ? 100 : (data.rating === 'ALMOST' ? 50 : 0);\n        recentHits.push(score);\n        if (recentHits.length > 10) recentHits.shift();\n        context.set(\"recentHits\", recentHits);\n    }\n\n    let streakNum = Number(data.streak);\n    const milestones = [5, 10, 25, 50, 75, 100];\n    if (data.rating === 'PERFECT' && milestones.includes(streakNum)) {\n        outAlert = { payload: `Congrats! Streak: ${streakNum} in a row!` };\n    }\n    if (!isNaN(streakNum) && streakNum > bestStreak) {\n        bestStreak = streakNum;\n        bestStreakTime = new Date().toLocaleTimeString();\n        context.set(\"bestStreak\", bestStreak);\n        context.set(\"bestStreakTime\", bestStreakTime);\n    }\n    outStats = { payload: buildStatsText() };\n}\n\n// 3. Button presses and joystick tilts\nif (type === 'EVENT') {\n    if (data.type === 'POWER_OFF') {\n        outMode = { payload: \"PAUSED\" };\n        outHit = { payload: \"—\" };\n    }\n    if (data.type === 'POWER_ON') outMode = { payload: \"ACTIVE\" };\n    if (data.type === 'MODE_METRONOME') {\n        outMode = { payload: \"Metronome\" };\n        outHit = { payload: \"—\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'MODE_GAME_SOUND') {\n        outMode = { payload: \"Sound Game\" };\n        outHit = { payload: \"Ready | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'MODE_GAME_BLIND') {\n        outMode = { payload: \"Blind Game\" };\n        outHit = { payload: \"Ready | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n    if (data.type === 'TIME_SIG') outBeat = { payload: \"1 / \" + data.beats };\n    if (data.type === 'RESET_4_BARS') {\n        outHit = { payload: \"Reset | Streak: 0\" };\n        outChart = { payload: 0 };\n    }\n}\n\nreturn [outBpm, outBeat, outMode, outHit, outChart, outRaw, outStats, outAlert];",
+        "outputs": 8,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 280,
-        "y": 220,
+        "x": 240,
+        "y": 200,
         "wires": [
             [
-                "161840a3eb69c37e"
+                "161840a3eb69c37e",
+                "eb5147c4135643e9"
             ],
             [
                 "2aa906713a1ae055"
@@ -202,6 +68,15 @@
             ],
             [
                 "9475d69186fe1ace"
+            ],
+            [
+                "231196449530b859"
+            ],
+            [
+                "30dc62cc786fe10d"
+            ],
+            [
+                "431a1c4ef237717c"
             ]
         ]
     },
@@ -230,7 +105,7 @@
         "diff": false,
         "className": "",
         "x": 550,
-        "y": 100,
+        "y": 40,
         "wires": []
     },
     {
@@ -251,7 +126,7 @@
         "fontSize": 16,
         "color": "#000000",
         "x": 600,
-        "y": 160,
+        "y": 100,
         "wires": []
     },
     {
@@ -272,7 +147,7 @@
         "fontSize": 16,
         "color": "#000000",
         "x": 570,
-        "y": 220,
+        "y": 160,
         "wires": []
     },
     {
@@ -293,7 +168,7 @@
         "fontSize": 16,
         "color": "#000000",
         "x": 620,
-        "y": 280,
+        "y": 220,
         "wires": []
     },
     {
@@ -301,7 +176,7 @@
         "type": "ui_chart",
         "z": "daef73e222562eec",
         "name": "",
-        "group": "37e5c5cec8f41a72",
+        "group": "d931a503569759bc",
         "order": 4,
         "width": 0,
         "height": 0,
@@ -335,13 +210,343 @@
         "useDifferentColor": false,
         "className": "",
         "x": 580,
-        "y": 340,
+        "y": 280,
         "wires": [
             []
         ]
     },
     {
-        "id": "7d2f333bfa53c40e",
+        "id": "231196449530b859",
+        "type": "ui_text",
+        "z": "daef73e222562eec",
+        "group": "37e5c5cec8f41a72",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Potentiometer",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 580,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "30dc62cc786fe10d",
+        "type": "ui_text",
+        "z": "daef73e222562eec",
+        "group": "d931a503569759bc",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Session Summary",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#000000",
+        "x": 590,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "431a1c4ef237717c",
+        "type": "ui_toast",
+        "z": "daef73e222562eec",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "className": "",
+        "topic": "",
+        "name": "",
+        "x": 590,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "0c1766c2b8142fe5",
+        "type": "serial out",
+        "z": "daef73e222562eec",
+        "name": "",
+        "serial": "2b8acb379579e542",
+        "x": 610,
+        "y": 580,
+        "wires": []
+    },
+    {
+        "id": "c9eb4cc0cb1ca906",
+        "type": "ui_switch",
+        "z": "daef73e222562eec",
+        "name": "",
+        "label": "Trainer Active",
+        "tooltip": "",
+        "group": "d73c63b6895169df",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "onvalue": "PAUSE=0",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "PAUSE=1",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 420,
+        "y": 640,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "4e677987bd8e9727",
+        "type": "ui_dropdown",
+        "z": "daef73e222562eec",
+        "name": "",
+        "label": "Operating Mode",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "d73c63b6895169df",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Metronome",
+                "value": "MODE=0",
+                "type": "str"
+            },
+            {
+                "label": "Sound Game",
+                "value": "MODE=1",
+                "type": "str"
+            },
+            {
+                "label": "Blind Game",
+                "value": "MODE=2",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "topic",
+        "topicType": "msg",
+        "className": "",
+        "x": 420,
+        "y": 700,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "82201076754777c8",
+        "type": "ui_button",
+        "z": "daef73e222562eec",
+        "name": "",
+        "group": "d73c63b6895169df",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "5/4",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "SIG=5",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 430,
+        "y": 800,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "92a3e60a852dd7ab",
+        "type": "ui_button",
+        "z": "daef73e222562eec",
+        "name": "",
+        "group": "d73c63b6895169df",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "4/4",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "SIG=4",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 430,
+        "y": 840,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "681e101842f0a331",
+        "type": "ui_button",
+        "z": "daef73e222562eec",
+        "name": "",
+        "group": "d73c63b6895169df",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "3/4",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "SIG=3",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 430,
+        "y": 740,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "eb5147c4135643e9",
+        "type": "ui_button",
+        "z": "daef73e222562eec",
+        "name": "",
+        "group": "d73c63b6895169df",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "Reset Session",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "RESET",
+        "payloadType": "str",
+        "topic": "reset_stats",
+        "topicType": "msg",
+        "x": 400,
+        "y": 580,
+        "wires": [
+            [
+                "0c1766c2b8142fe5"
+            ]
+        ]
+    },
+    {
+        "id": "2b8acb379579e542",
+        "type": "serial-port",
+        "name": "COM3",
+        "serialport": "COM3",
+        "serialbaud": "9600",
+        "databits": 8,
+        "parity": "none",
+        "stopbits": 1,
+        "waitfor": "",
+        "dtr": "none",
+        "rts": "none",
+        "cts": "none",
+        "dsr": "none",
+        "newline": "\\n",
+        "bin": "false",
+        "out": "char",
+        "addchar": "\\n",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "37e5c5cec8f41a72",
+        "type": "ui_group",
+        "name": "Metronome & Controls",
+        "tab": "599a42f10c594b86",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "d931a503569759bc",
+        "type": "ui_group",
+        "name": "Session Statistics",
+        "tab": "8a08e96c14f6b05b",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "d73c63b6895169df",
+        "type": "ui_group",
+        "name": "Controls",
+        "tab": "599a42f10c594b86",
+        "order": 2,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "599a42f10c594b86",
+        "type": "ui_tab",
+        "name": "Groove & Rhythm Trainer",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "8a08e96c14f6b05b",
+        "type": "ui_tab",
+        "name": "Statistics & Settings",
+        "icon": "dashboard",
+        "order": 2,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "d639b6b35c17c677",
         "type": "global-config",
         "env": [],
         "modules": {
