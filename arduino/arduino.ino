@@ -6,7 +6,6 @@ const int JOY_LR_PIN = A1;      // VRy wire -> Physical Left/Right (3/4, 4/4, 5/
 const int JOY_UD_PIN = A2;      // VRx wire -> Physical Up/Down (4-bar re-sync & reset)
 const int JOY_TAP_PIN = 2;      // SW wire  -> Built-in switch (tap the beat)
 const int MODE_BTN_PIN = 3;     // Top tactile button: cycle through 3 modes
-const int POWER_BTN_PIN = 4;    // Bottom tactile button: On/Off pause toggle
 
 const int BUZZER_PIN = 8;       // Passive buzzer for audio clicks
 const int GREEN_LED_PIN = 9;    // Green LED (Beat 1 accent / PERFECT hit / Signature +)
@@ -28,7 +27,6 @@ int beatCounter = 0;            // Current beat position in bar (1 to beatsPerBa
 int blindCountInBeats = 0;      // Audible count-in tracker (4 bars in Blind Mode)
 
 // 4. Debouncing & Axis-Isolation Variables
-unsigned long lastPowerBtnTime = 0;
 unsigned long lastModeBtnTime = 0;
 unsigned long lastResyncTime = 0;
 unsigned long lastTimeSigTime = 0;
@@ -45,7 +43,6 @@ void setup() {
   // Enable internal pull-up resistors (pressed button reads LOW)
   pinMode(JOY_TAP_PIN, INPUT_PULLUP);
   pinMode(MODE_BTN_PIN, INPUT_PULLUP);
-  pinMode(POWER_BTN_PIN, INPUT_PULLUP);
 
   // Configure buzzer and LEDs as outputs
   pinMode(BUZZER_PIN, OUTPUT);
@@ -135,25 +132,8 @@ void readDashboardCommands(unsigned long now) {
     Serial.println("EVENT,type=RESET_4_BARS");
   }
 }
-
-// Handles both tactile buttons (On/Off Pause and 3-Mode Switching)
+// Handles tactile mode-switching button (Pin D3)
 void checkButtons(unsigned long now) {
-  // Bottom button (Pin D4): Toggle program On / Off (Pause)
-  if (digitalRead(POWER_BTN_PIN) == LOW && (now - lastPowerBtnTime > 300)) {
-    lastPowerBtnTime = now;
-    isProgramOn = !isProgramOn;
-
-    if (!isProgramOn) {
-      turnOffAllLeds();
-      noTone(BUZZER_PIN);
-      Serial.println("EVENT,type=POWER_OFF");
-    } else {
-      lastBeatTime = now;
-      beatCounter = 0;
-      blindCountInBeats = 0;
-      Serial.println("EVENT,type=POWER_ON");
-    }
-  }
 
   // Do not process other controls while the trainer is paused
   if (!isProgramOn) return;
